@@ -1,11 +1,14 @@
-// Stremio 120 · lista de enlaces: más semillas primero y un selector de calidad.
+// Stremio 120 · lista de enlaces: mejor calidad primero (o más semillas) y un selector de resolución.
 // Solo reordena y oculta filas con CSS; no cambia los datos ni el resto de la interfaz.
 (function () {
   'use strict';
   const CLAVE = 's120-calidad';
   const CALIDADES = ['4K', '1080p', '720p', 'SD'];
   const leidos = new WeakMap();
+  const CLAVE_ORDEN = 's120-orden';
+  const MIN_SEMILLAS = 10;   // por debajo de esto un torrent suele ir a tirones
   let elegida = localStorage.getItem(CLAVE) || 'All';
+  let orden = localStorage.getItem(CLAVE_ORDEN) === 'Seeds' ? 'Seeds' : 'Quality';
   let pendiente = false;
   let ficha = '';        // título abierto
   let subirHasta = 0;    // mientras cargan los enlaces de un título, la lista se queda arriba
@@ -13,13 +16,14 @@
 
   const estilo = document.createElement('style');
   estilo.textContent = `
-    .s120-barra { flex: none; display: flex; gap: .5rem; padding: 0 1rem .75rem; overflow-x: auto; scrollbar-width: none; }
+    .s120-barra { flex: none; display: flex; gap: .35rem; padding: 0 1rem .75rem; overflow-x: auto; scrollbar-width: none; }
     .s120-barra::-webkit-scrollbar { display: none; }
-    .s120-chip { flex: none; appearance: none; border: 0; cursor: pointer; font: inherit; font-size: .95rem; font-weight: 500;
-      line-height: 1; padding: .55rem 1rem; border-radius: 2rem; color: var(--primary-foreground-color, #fff);
+    .s120-chip { flex: none; appearance: none; border: 0; cursor: pointer; font: inherit; font-size: .9rem; font-weight: 500;
+      line-height: 1; padding: .55rem .65rem; border-radius: 2rem; color: var(--primary-foreground-color, #fff);
       background: var(--overlay-color, rgba(255, 255, 255, .08)); opacity: .7; transition: opacity .1s, background-color .1s; }
     .s120-chip:hover { opacity: 1; }
     .s120-chip.s120-activa { opacity: 1; background: var(--secondary-accent-color, rgba(255, 255, 255, .22)); }
+    .s120-chip.s120-orden { margin-left: auto; background: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); }
   `;
   document.head.appendChild(estilo);
 
@@ -33,7 +37,12 @@
     const calidadDe = (t) => /\b(2160p|4k|uhd)\b/i.test(t) ? '4K' : /\b1080[pi]\b/i.test(t) ? '1080p' : /\b720p\b/i.test(t) ? '720p' : null;
     const sala = /\b(cam|hdcam|telesync|telecine|hd-?ts|screener|scr)\b/i.test(nombre);   // grabado en cine: va a SD
     const s = desc.match(/👤\s*(\d+)/) || desc.match(/\bseed(?:er)?s?\s*:?\s*(\d+)/i);
-    const dato = { href, calidad: sala ? 'SD' : calidadDe(nombre) || calidadDe(desc) || 'SD', semillas: s ? Number(s[1]) : null, conDatos: /\d/.test(nombre + desc) };
+    // Tamaño en GB. A igual título, más tamaño es más bitrate; HEVC y AV1 rinden más por GB.
+    const t = desc.match(/💾\s*([\d.]+)\s*(GB|MB)/i) || desc.match(/\b([\d.]+)\s*(GB|MB)\b/i);
+    const gb = t ? Number(t[1]) / (/mb/i.test(t[2]) ? 1024 : 1) : null;
+    const eficiente = /\b(x265|h\.?265|hevc|av1)\b/i.test(nombre + ' ' + desc);
+    const dato = { href, calidad: sala ? 'SD' : calidadDe(nombre) || calidadDe(desc) || 'SD', semillas: s ? Number(s[1]) : null, conDatos: /\d/.test(nombre + desc),
+      sala, peso: gb === null ? null : gb * (eficiente ? 1.6 : 1) };
     leidos.set(a, dato);
     return dato;
   }
@@ -42,10 +51,29 @@
     if (el.style[prop] !== valor) el.style[prop] = valor;
   }
 
-  function barra(panel, cuerpo, opciones, activa) {
+  // Orden «Quality»: primero los que tienen semillas de sobra, y entre ellos el de más bitrate.
+  // Orden «Seeds»: solo por semillas. El último enlace usado va siempre arriba.
+  function comparar(x, y) {
+    const a = x.d, b = y.d;
+    if (a.ultimo !== b.ultimo) return b.ultimo - a.ultimo;
+    if (orden === 'Quality') {
+      const fa = a.semillas === null || a.semillas >= MIN_SEMILLAS;
+      const fb = b.semillas === null || b.semillas >= MIN_SEMILLAS;
+      if (fa !== fb) return fb - fa;
+      if (fa) {
+        if (a.sala !== b.sala) return a.sala - b.sala;
+        const d = (b.peso ?? -1) - (a.peso ?? -1);
+        if (d) return d;
+      }
+    }
+    return (b.semillas ?? -1) - (a.semillas ?? -1) || x.i - y.i;
+  }
+
+  function barra(panel, cuerpo, opciones, activa, conOrden) {
     let b = panel.querySelector(':scope > .s120-barra');
-    const firma = opciones.join('|') + '>' + activa;
-    if (opciones.length < 3) { if (b) b.remove(); return; }   // con una sola calidad no hay nada que elegir
+    if (opciones.length < 3) opciones = [];   // con una sola resolución no hay nada que elegir
+    const firma = opciones.join('|') + '>' + activa + '>' + (conOrden ? orden : '');
+    if (!opciones.length && !conOrden) { if (b) b.remove(); return; }
     if (b && b.dataset.firma === firma && b.nextElementSibling === cuerpo) return;
     if (!b) { b = document.createElement('div'); b.className = 's120-barra'; }
     b.dataset.firma = firma;
@@ -58,6 +86,19 @@
       boton.addEventListener('click', () => {
         elegida = o;
         localStorage.setItem(CLAVE, o);
+        cuerpo.scrollTop = 0;
+        aplicar();
+      });
+      b.appendChild(boton);
+    }
+    if (conOrden) {   // un clic cambia entre los dos órdenes
+      const boton = document.createElement('button');
+      boton.type = 'button';
+      boton.className = 's120-chip s120-orden';
+      boton.textContent = orden;
+      boton.addEventListener('click', () => {
+        orden = orden === 'Quality' ? 'Seeds' : 'Quality';
+        localStorage.setItem(CLAVE_ORDEN, orden);
         cuerpo.scrollTop = 0;
         aplicar();
       });
@@ -80,7 +121,7 @@
     enlaces.forEach((a, i) => { datos[i].ultimo = /(^|\s)last-used-/.test(a.className); });
     const hay = CALIDADES.filter((c) => datos.some((d) => d.calidad === c && d.conDatos));
     const activa = hay.includes(elegida) ? elegida : 'All';
-    barra(panel, cuerpo, ['All', ...hay], activa);
+    barra(panel, cuerpo, ['All', ...hay], activa, datos.some((d) => d.semillas !== null || d.peso !== null));
 
     const grupos = new Map();
     enlaces.forEach((a, i) => {
@@ -89,9 +130,8 @@
       grupos.get(g).push({ a, d: datos[i], i });
     });
     for (const [g, filas] of grupos) {
-      const orden = [...filas].sort((x, y) => (y.d.ultimo - x.d.ultimo) || (y.d.semillas ?? -1) - (x.d.semillas ?? -1) || x.i - y.i);
       let visibles = 0;
-      orden.forEach((x, pos) => {
+      [...filas].sort(comparar).forEach((x, pos) => {
         const ver = activa === 'All' || (x.d.calidad === activa && x.d.conDatos);
         poner(x.a, 'order', String(pos + 1));
         poner(x.a, 'display', ver ? '' : 'none');

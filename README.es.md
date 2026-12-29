@@ -11,7 +11,7 @@ Al abrir «Stremio 120» se abre tu Stremio de siempre, con tu sesión, y ademá
 - **120 fps.** Lo que elijas se interpola en tiempo real (24, 25, 30, 50 y 60 fps pasan a 120).
 - **Etiqueta en el reproductor.** En la barra de controles sale «120fps» en azul. Un clic apaga la interpolación (pasa a «24fps» en gris) y otro la enciende.
 - **Audio completo.** Las pistas 5.1 y 7.1 llegan enteras a macOS en vez de que el reproductor las baje a estéreo, así los AirPods y los altavoces del Mac reciben toda la mezcla.
-- **Enlaces ordenados.** La lista sale por semillas, con el último enlace usado arriba y botones All, 4K, 1080p, 720p y SD.
+- **Enlaces ordenados.** La lista sale por calidad (primero los archivos de más bitrate entre los que tienen semillas suficientes para ir fluidos) o, con un clic, por semillas. El último enlace usado queda arriba y hay botones All, 4K, 1080p, 720p y SD.
 
 Si abres Stremio normal, todo sigue como antes.
 
@@ -45,7 +45,7 @@ Los cuadros los crea la gráfica con [mpv-apple-memc](https://github.com/kailiu4
 | `src/interpolar.vpy` | El script de interpolación. Usa el motor por Metal, o MVTools de respaldo (que reduce antes lo que pase de 1920 de ancho). |
 | `terceros/mpv-apple-memc/` | Copia sin cambios del código del motor por Metal, fijada a un commit. |
 | `src/gancho.js` | Se carga en el servidor local de Stremio y sirve en `localhost:11470/s120/` la interfaz oficial con los dos scripts de abajo. También enciende y apaga el filtro hablando con mpv. |
-| `src/enlaces.js` | Ordena la lista de enlaces y pone los botones de calidad. |
+| `src/enlaces.js` | Ordena la lista de enlaces y pone los botones de resolución y de orden. |
 | `src/fps.js` | La etiqueta de fps del reproductor. |
 
 El `mpv.conf` que genera el instalador se registra en Stremio (Ajustes, Dispositivo, configuración de mpv).
