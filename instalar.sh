@@ -23,6 +23,21 @@ mkdir -p $DIR/lib
 chmod 700 $DIR
 cp $AQUI/src/interpolar.vpy $AQUI/src/gancho.js $AQUI/src/enlaces.js $AQUI/src/fps.js $DIR/
 ln -sfn $BREW/lib/libmpv.2.dylib $DIR/lib/libmpv.2.dylib
+
+# Motor por Metal (terceros/mpv-apple-memc). Si no compila, Stremio 120 usa MVTools.
+INC=( $BREW/opt/vapoursynth/libexec/lib/python3*/site-packages/vapoursynth/include(N) )
+MEMC=$AQUI/terceros/mpv-apple-memc/src
+TMP=$DIR/.motor.$$.dylib
+if [[ -n $INC[1] ]] && clang++ -O3 -std=c++17 -fobjc-arc -fPIC -I$MEMC -I$INC[1] \
+     $MEMC/plugin.mm $MEMC/backend_metal.mm $MEMC/backend_llfi.mm -shared \
+     -framework Foundation -framework Metal -framework CoreVideo -framework CoreMedia -weak_framework VideoToolbox \
+     -o $TMP 2>/dev/null && codesign --force --sign - -i vs_apple_memc $TMP 2>/dev/null; then
+  mv -f $TMP $DIR/libvs_apple_memc.dylib
+  print "Motor: Metal."
+else
+  rm -f $TMP $DIR/libvs_apple_memc.dylib
+  print "Motor: MVTools (el de Metal no compiló; necesita las Command Line Tools de Xcode)."
+fi
 cat > $DIR/mpv.conf <<CONF
 # Stremio 120: interpolación de movimiento. Solo actúa al abrir con «Stremio 120».
 input-ipc-server=$DIR/mpv.sock

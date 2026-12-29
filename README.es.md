@@ -36,10 +36,13 @@ Crea `/Applications/Stremio 120.app` y copia los archivos a `~/.config/stremio-1
 
 ## Cómo funciona
 
+Los cuadros los crea la gráfica con [mpv-apple-memc](https://github.com/kailiu42/mpv-apple-memc) (Metal, MIT, de Kai Liu), que el instalador compila en tu Mac. Si no compila o no carga, entra MVTools por procesador.
+
 | Archivo | Qué hace |
 |---|---|
 | `src/lanzador.zsh` | Abre Stremio con el libmpv de Homebrew (`DYLD_LIBRARY_PATH`), que sí trae VapourSynth. Si falta algo, abre Stremio normal. |
-| `src/interpolar.vpy` | Interpolación con MVTools. Lo que pase de 1920 de ancho se reduce antes, porque el 4K nativo no da en tiempo real. |
+| `src/interpolar.vpy` | El script de interpolación. Usa el motor por Metal, o MVTools de respaldo (que reduce antes lo que pase de 1920 de ancho). |
+| `terceros/mpv-apple-memc/` | Copia sin cambios del código del motor por Metal, fijada a un commit. |
 | `src/gancho.js` | Se carga en el servidor local de Stremio y sirve en `localhost:11470/s120/` la interfaz oficial con los dos scripts de abajo. También enciende y apaga el filtro hablando con mpv. |
 | `src/enlaces.js` | Ordena la lista de enlaces y pone los botones de calidad. |
 | `src/fps.js` | La etiqueta de fps del reproductor. |
@@ -48,10 +51,20 @@ El `mpv.conf` que genera el instalador se registra en Stremio (Ajustes, Disposit
 
 ## Límites
 
-- Medido en un MacBook Pro M5 Pro: 1080p a 119,88 fps sin cuadros caídos. El 4K se ve a 120 pero con detalle de 1080p.
+- Probado en una sola máquina: MacBook Pro M5 Pro con Stremio 5.1.33.
+- Con el respaldo de MVTools, el 4K se interpola con detalle de 1080p.
 - Por AirPlay la imagen llega a 60 fps como mucho.
 - Depende de detalles internos de Stremio 5.1; una actualización puede romperlo. En ese caso el lanzador abre Stremio normal o la etiqueta no aparece.
 
+## Comparación de motores
+
+De 24 a 119,88 fps en el M5 Pro, como velocidad bruta sin dibujar en pantalla (hacen falta 120 para tiempo real), y calidad como PSNR de los cuadros reconstruidos frente a los reales al quitar 3 de cada 4 cuadros de un video a 60 fps:
+
+| Motor | 1080p | 4K nativo | Conducción | Persona | Animación |
+|---|---|---|---|---|---|
+| mpv-apple-memc (Metal) | 770 fps | 370 fps | 30,4 dB | 31,8 dB | 30,2 dB |
+| MVTools (procesador) | 230–300 fps | 45 fps | 27,1 dB | 28,2 dB | 23,4 dB |
+
 ## Licencia
 
-[MIT](LICENSE)
+[MIT](LICENSE). El motor incluido en `terceros/mpv-apple-memc` conserva su propia licencia MIT.

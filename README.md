@@ -42,10 +42,13 @@ This creates `/Applications/Stremio 120.app` and copies the files to `~/.config/
 
 Stremio's built-in player is mpv, but the copy inside the app is built without VapourSynth, so it cannot interpolate. The launcher starts the same Stremio app with Homebrew's libmpv instead, and adds a filter that creates the in-between frames.
 
+The frames are made on the GPU by [mpv-apple-memc](https://github.com/kailiu42/mpv-apple-memc) (Metal, MIT, by Kai Liu), which the installer compiles on your Mac. If it cannot be built or loaded, MVTools on the CPU takes over.
+
 | File | What it does |
 |---|---|
 | `src/lanzador.zsh` | Starts Stremio with Homebrew's libmpv (`DYLD_LIBRARY_PATH`). If anything is missing it starts plain Stremio. |
-| `src/interpolar.vpy` | The interpolation script (MVTools `FlowFPS`). Video wider than 1920 px is downscaled first. |
+| `src/interpolar.vpy` | The interpolation script. Uses the Metal engine, or MVTools `FlowFPS` as a fallback (which downscales video wider than 1920 px first). |
+| `terceros/mpv-apple-memc/` | Unmodified copy of the Metal engine's source, pinned to one commit. |
 | `src/gancho.js` | Loaded into Stremio's local server. Serves the official web UI at `localhost:11470/s120/` with the two scripts below added, and switches the filter on and off by talking to mpv. |
 | `src/enlaces.js` | Sorts the stream list and adds the quality buttons. |
 | `src/fps.js` | The fps tag in the player. |
@@ -54,12 +57,20 @@ The installer writes an `mpv.conf` and registers it in Stremio (Settings, Device
 
 ## Limits
 
-- Measured on a MacBook Pro M5 Pro with Stremio 5.1.33: 1080p plays at 119.88 fps with no dropped frames. Other Macs are untested.
-- 4K plays at 120 fps but with 1080p detail, because native 4K cannot be interpolated in real time.
+- Tested on one machine only: a MacBook Pro M5 Pro with Stremio 5.1.33.
 - Interpolated frames are estimates. Fast or complex motion can show brief halos.
-- It uses 3 to 5 CPU cores while playing.
+- With the MVTools fallback, 4K is interpolated at 1080p detail and playback uses 3 to 5 CPU cores.
 - It relies on Stremio 5.1 internals, so an update can break it. When that happens the launcher falls back to plain Stremio or the tag does not appear.
+
+## Engine benchmark
+
+24 to 119.88 fps on the M5 Pro, as raw throughput without display (120 fps is needed for real time), and quality as PSNR of rebuilt frames against the real ones when 3 of every 4 frames of 60 fps footage are removed:
+
+| Engine | 1080p | Native 4K | Driving | Talking head | Animation |
+|---|---|---|---|---|---|
+| mpv-apple-memc (Metal) | 770 fps | 370 fps | 30.4 dB | 31.8 dB | 30.2 dB |
+| MVTools (CPU) | 230–300 fps | 45 fps | 27.1 dB | 28.2 dB | 23.4 dB |
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The bundled engine in `terceros/mpv-apple-memc` keeps its own MIT license.
