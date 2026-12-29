@@ -64,6 +64,15 @@ function mpv(ordenes) {
   });
 }
 
+// Audio: que mpv entregue todos los canales (5.1, 7.1) a macOS en vez de bajarlos él a
+// estéreo; así los AirPods y los altavoces del Mac reciben el sonido completo. Se le dice
+// al arrancar, cuando el zócalo de mpv ya responde. Si esa salida falla, mpv usa la de siempre.
+(function audio(intentos) {
+  mpv([['set_property', 'ao', 'avfoundation,coreaudio'], ['ao-reload']]).then((r) => {
+    if (!r && intentos > 0) setTimeout(() => audio(intentos - 1), 1000);
+  });
+})(90);
+
 // GET: cómo va la interpolación. POST: la enciende o la apaga.
 async function fps(cambiar) {
   const leer = [['get_property', 'vf'], ['get_property', 'container-fps'], ['get_property', 'estimated-vf-fps']];

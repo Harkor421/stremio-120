@@ -14,6 +14,7 @@ Open **Stremio 120** instead of Stremio. It is your normal Stremio, with your ac
 
 - **120 fps playback.** 24, 25, 30, 50 and 60 fps video is interpolated to 120 in real time.
 - **A tag in the player.** The control bar shows a blue `120fps` tag. Click it to turn interpolation off (it shows the source rate, like `24fps`, in grey) and click again to turn it back on.
+- **Full surround audio.** 5.1 and 7.1 tracks go to macOS untouched instead of being downmixed to stereo by the player, so AirPods and the Mac's speakers get the whole mix.
 - **A friendlier stream list.** Streams are sorted by seeders, the last one you used stays on top, and `All / 4K / 1080p / 720p / SD` buttons filter by quality.
 
 Opening the regular Stremio still gives you the stock app.

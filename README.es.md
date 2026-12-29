@@ -10,6 +10,7 @@ Al abrir «Stremio 120» se abre tu Stremio de siempre, con tu sesión, y ademá
 
 - **120 fps.** Lo que elijas se interpola en tiempo real (24, 25, 30, 50 y 60 fps pasan a 120).
 - **Etiqueta en el reproductor.** En la barra de controles sale «120fps» en azul. Un clic apaga la interpolación (pasa a «24fps» en gris) y otro la enciende.
+- **Audio completo.** Las pistas 5.1 y 7.1 llegan enteras a macOS en vez de que el reproductor las baje a estéreo, así los AirPods y los altavoces del Mac reciben toda la mezcla.
 - **Enlaces ordenados.** La lista sale por semillas, con el último enlace usado arriba y botones All, 4K, 1080p, 720p y SD.
 
 Si abres Stremio normal, todo sigue como antes.
