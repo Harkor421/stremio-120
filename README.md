@@ -1,47 +1,65 @@
 # Stremio 120
 
-Stremio para Mac interpolado a 120 fps, sin modificar la app. No es oficial ni tiene relación con Stremio.
+**Watch Stremio at 120 fps on a Mac.** Real-time motion interpolation for the Stremio 5 desktop app on Apple Silicon, without modifying the app.
 
-Al abrir «Stremio 120» se abre tu Stremio de siempre, con tu sesión, y además:
+[Español](README.es.md)
 
-- **120 fps.** Lo que elijas se interpola en tiempo real (24, 25, 30, 50 y 60 fps pasan a 120).
-- **Etiqueta en el reproductor.** En la barra de controles sale «120fps» en azul. Un clic apaga la interpolación (pasa a «24fps» en gris) y otro la enciende.
-- **Enlaces ordenados.** La lista sale por semillas, con el último enlace usado arriba y botones All, 4K, 1080p, 720p y SD.
+![Stremio player with the blue 120fps tag in the control bar](docs/player-120fps.png)
 
-Si abres Stremio normal, todo sigue como antes.
+Unofficial. Not affiliated with Stremio.
 
-## Requisitos
+## What you get
 
-- Mac con Apple Silicon y pantalla de 120 Hz
-- Stremio 5 en `/Applications/Stremio.app`
-- Homebrew con mpv, VapourSynth y MVTools:
+Open **Stremio 120** instead of Stremio. It is your normal Stremio, with your account and add-ons, plus:
+
+- **120 fps playback.** 24, 25, 30, 50 and 60 fps video is interpolated to 120 in real time.
+- **A tag in the player.** The control bar shows a blue `120fps` tag. Click it to turn interpolation off (it shows the source rate, like `24fps`, in grey) and click again to turn it back on.
+- **A friendlier stream list.** Streams are sorted by seeders, the last one you used stays on top, and `All / 4K / 1080p / 720p / SD` buttons filter by quality.
+
+Opening the regular Stremio still gives you the stock app.
+
+## Requirements
+
+- Apple Silicon Mac with a 120 Hz display
+- [Stremio 5](https://www.stremio.com/downloads) in `/Applications/Stremio.app`
+- [Homebrew](https://brew.sh) with mpv, VapourSynth and MVTools:
 
 ```bash
 brew install mpv vapoursynth-mvtools
 ```
 
-## Instalar
+## Install
 
 ```bash
+git clone https://github.com/Harkor421/stremio-120.git
+cd stremio-120
 ./instalar.sh
 ```
 
-Crea `/Applications/Stremio 120.app` y copia los archivos a `~/.config/stremio-120`. Para quitarlo: `./desinstalar.sh`.
+This creates `/Applications/Stremio 120.app` and copies the files to `~/.config/stremio-120`. To remove it, run `./desinstalar.sh`.
 
-## Cómo funciona
+## How it works
 
-| Archivo | Qué hace |
+Stremio's built-in player is mpv, but the copy inside the app is built without VapourSynth, so it cannot interpolate. The launcher starts the same Stremio app with Homebrew's libmpv instead, and adds a filter that creates the in-between frames.
+
+| File | What it does |
 |---|---|
-| `src/lanzador.zsh` | Abre Stremio con el libmpv de Homebrew (`DYLD_LIBRARY_PATH`), que sí trae VapourSynth. Si falta algo, abre Stremio normal. |
-| `src/interpolar.vpy` | Interpolación con MVTools. Lo que pase de 1920 de ancho se reduce antes, porque el 4K nativo no da en tiempo real. |
-| `src/gancho.js` | Se carga en el servidor local de Stremio y sirve en `localhost:11470/s120/` la interfaz oficial con los dos scripts de abajo. También enciende y apaga el filtro hablando con mpv. |
-| `src/enlaces.js` | Ordena la lista de enlaces y pone los botones de calidad. |
-| `src/fps.js` | La etiqueta de fps del reproductor. |
+| `src/lanzador.zsh` | Starts Stremio with Homebrew's libmpv (`DYLD_LIBRARY_PATH`). If anything is missing it starts plain Stremio. |
+| `src/interpolar.vpy` | The interpolation script (MVTools `FlowFPS`). Video wider than 1920 px is downscaled first. |
+| `src/gancho.js` | Loaded into Stremio's local server. Serves the official web UI at `localhost:11470/s120/` with the two scripts below added, and switches the filter on and off by talking to mpv. |
+| `src/enlaces.js` | Sorts the stream list and adds the quality buttons. |
+| `src/fps.js` | The fps tag in the player. |
 
-El `mpv.conf` que genera el instalador se registra en Stremio (Ajustes, Dispositivo, configuración de mpv).
+The installer writes an `mpv.conf` and registers it in Stremio (Settings, Device, mpv configuration). Code comments are in Spanish.
 
-## Límites
+## Limits
 
-- Medido en un MacBook Pro M5 Pro: 1080p a 119,88 fps sin cuadros caídos. El 4K se ve a 120 pero con detalle de 1080p.
-- Por AirPlay la imagen llega a 60 fps como mucho.
-- Depende de detalles internos de Stremio 5.1; una actualización puede romperlo. En ese caso el lanzador abre Stremio normal o la etiqueta no aparece.
+- Measured on a MacBook Pro M5 Pro with Stremio 5.1.33: 1080p plays at 119.88 fps with no dropped frames. Other Macs are untested.
+- 4K plays at 120 fps but with 1080p detail, because native 4K cannot be interpolated in real time.
+- Interpolated frames are estimates. Fast or complex motion can show brief halos.
+- It uses 3 to 5 CPU cores while playing.
+- It relies on Stremio 5.1 internals, so an update can break it. When that happens the launcher falls back to plain Stremio or the tag does not appear.
+
+## License
+
+[MIT](LICENSE)
